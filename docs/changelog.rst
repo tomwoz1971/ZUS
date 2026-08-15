@@ -1,5 +1,16 @@
 Historia zmian
 ==============
+0.4.1 (2026-08-14)
+------------------
+
+* Ujednolicenie nazewnictwa pakietu w README: ``zus_db_utils`` w tytule,
+  importach oraz konfiguracji poświadczeń.
+* Doprecyzowanie odpowiedzialności fasad: ``AggWriter`` realizuje zapis,
+  a ``AggReader`` udostępnia operacje odczytu.
+* Konfiguracja Sphinx pobiera wersję bezpośrednio z pakietu, co zapobiega
+  rozbieżności wersji dokumentacji i dystrybucji.
+
+
 
 0.4.0 (2026-06-25)
 ------------------

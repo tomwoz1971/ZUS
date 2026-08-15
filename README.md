@@ -1,14 +1,14 @@
-# agg_writer
+# zus_db_utils
 
-Moduł do zapisu zagregowanych danych z pipeline'ów analitycznych do różnych
-backendów (PostgreSQL, MSSQL, SQLite, CSV, Parquet) z różnymi strategiami
-ładowania (append, upsert, full refresh, SCD2, watermark incremental).
+Moduł do zapisu i odczytu zagregowanych danych z pipeline'ów analitycznych.
+`AggWriter` dodaje wpisy przez strategie zapisu, a `AggReader` udostępnia
+operacje odczytu dla backendów PostgreSQL, MSSQL i SQLite.
 
 ## Quick start
 
 ```python
-from agg_writer import AggWriter
-from agg_writer.credentials import CredentialStore, Credential
+from zus_db_utils import AggWriter
+from zus_db_utils.credentials import CredentialStore, Credential
 
 # Jednorazowo — zapis credenciala
 store = CredentialStore.auto()
@@ -82,7 +82,7 @@ Credentials trzymane w **Windows Credential Manager** przez bibliotekę
 
 ### RHEL / Linux bez root'a
 
-Credentials w **szyfrowanym pliku** `~/.agg_writer/creds.enc` (Fernet /
+Credentials w **szyfrowanym pliku** `~/.zus_db_utils/creds.enc` (Fernet /
 AES-128-CBC + HMAC, klucz derivowany z master password przez PBKDF2-HMAC-SHA256,
 600_000 iteracji).
 
@@ -90,7 +90,7 @@ Master password podawany interaktywnie (`getpass`) albo przez zmienną
 środowiskową:
 
 ```bash
-export AGG_WRITER_MASTER_PASSWORD='twoje_master_haslo'
+export ZUS_DB_UTILS_MASTER_PASSWORD='twoje_master_haslo'
 python twoj_skrypt.py
 ```
 

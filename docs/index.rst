@@ -1,9 +1,11 @@
 zus\_db\_utils
 ==============
 
-Moduł do zapisu zagregowanych danych z pipeline'ów analitycznych
-do różnych backendów (PostgreSQL, MSSQL, SQLite) z różnymi strategiami
-ładowania.
+Biblioteka do zapisu i odczytu zagregowanych danych z pipeline'ów analitycznych.
+
+:class:`~zus_db_utils.core.AggWriter` realizuje wyłącznie zapis przez strategie,
+a :class:`~zus_db_utils.core.AggReader` udostępnia operacje odczytu dla backendów
+PostgreSQL, MSSQL i SQLite.
 
 .. rubric:: Szybki start
 

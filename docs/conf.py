@@ -13,7 +13,9 @@ sys.path.insert(0, os.path.abspath("../src"))
 project = "zus_db_utils"
 copyright = "2026, Zakład Ubezpieczeń Społecznych"
 author = "Zakład Ubezpieczeń Społecznych"
-release = "0.1.0"
+from zus_db_utils import __version__
+
+release = __version__
 
 # ---------------------------------------------------------------------------
 # Rozszerzenia
