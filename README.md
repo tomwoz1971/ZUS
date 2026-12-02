@@ -161,6 +161,37 @@ Docstringi piszemy w stylu Sphinx (reST): `:param nazwa:`, `:returns:`,
 `:raises Wyjątek:` (typy wynikają z adnotacji). Parametry konstruktora opisuje
 docstring klasy.
 
+## Historia zmian (automatyczna)
+
+Wpisy w `docs/changelog.rst` powstają automatycznie z opisów commitów przy
+każdym podbiciu wersji (`bump-my-version bump patch|minor|major` lub zadanie
+VS Code „Bump: …”). Hook `pre_commit_hooks` uruchamia `tools/changelog.py`,
+który przez [git-cliff](https://git-cliff.org) zbiera commity od ostatniego
+tagu `v*`, grupuje je i dopisuje sekcję nowej wersji do commita z podbiciem.
+
+Opisy commitów piszemy w konwencji [Conventional Commits](https://www.conventionalcommits.org/pl/):
+
+| Prefiks | Sekcja w historii zmian |
+|---|---|
+| `feat:` | Nowe funkcje |
+| `fix:` | Poprawki błędów |
+| `perf:` | Wydajność |
+| `refactor:` | Refaktoryzacja |
+| `docs:` | Dokumentacja |
+| `test:` | Testy |
+| `chore:`, `build:`, `ci:`, `style:` | Prace porządkowe |
+| `feat!:` / `BREAKING CHANGE:` | oznaczenie **[ZMIANA NIEKOMPATYBILNA]** |
+
+Przykład: `feat(core): AggReader.read_sql — dowolne zapytanie SQL`.
+Commity bez prefiksu trafiają do sekcji „Inne zmiany” (lub „Nowe funkcje”,
+gdy zaczynają się od „Dodaj”, „Poprawki błędów” — od „Napraw/Popraw”).
+
+- podgląd niewydanych zmian: `python tools/changelog.py --podglad`
+  (zadanie VS Code „Historia zmian: podgląd niewydanych zmian”),
+- ręczne dopisanie sekcji: `python tools/changelog.py --wersja X.Y.Z`,
+- po podbiciu wersji wypchnij także tag: `git push --follow-tags`.
+- wymagane narzędzia: `pip install -e ".[dev]"` (bump-my-version, git-cliff).
+
 ## Testy
 
 ```bash

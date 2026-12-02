@@ -1,5 +1,9 @@
 Historia zmian
 ==============
+
+Nowe sekcje dopisywane są automatycznie przy podbiciu wersji
+(``bump-my-version`` → ``tools/changelog.py`` → ``git-cliff``).
+
 0.4.1 (2026-08-14)
 ------------------
 

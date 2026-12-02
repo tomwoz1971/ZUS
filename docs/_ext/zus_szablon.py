@@ -44,6 +44,10 @@ PION = ("PION ZASTĘPCY DYREKTORA", "ds. OBSŁUGI HELPDESK")
 OZNACZENIE = "CI-OHD"
 #: Adres w środkowej części stopki.
 WWW = "www.zus.pl"
+#: Wydział autora (strona tytułowa PDF, stopka HTML).
+WYDZIAL = "Wydział obsługi helpdesk - 1"
+#: Skrót wydziału autora.
+WYDZIAL_SKROT = "OHD-1"
 
 #: Paleta barw szablonu (HEX bez ``#``).
 KOLORY = {
@@ -127,15 +131,17 @@ def _preambula_latex() -> str:
 """
 
 
-def _strona_tytulowa(temat: str, wersja: str, wydzial: str) -> str:
+def _strona_tytulowa(temat: str, wersja: str, wydzial: str, wydzial_skrot: str) -> str:
     """Buduje stronę tytułową PDF odwzorowującą szablon Word.
 
     :param temat: temat dokumentu (duży, pogrubiony napis)
     :param wersja: numer wersji z modułu
     :param wydzial: nazwa wydziału autora; pusty tekst pomija wiersz
+    :param wydzial_skrot: skrót wydziału dopisywany w nawiasie; pusty — pomijany
     :returns: kod LaTeX wstawiany do ``latex_elements['maketitle']``
     """
-    wiersz_wydzialu = rf"\\– {_tex(wydzial)}" if wydzial else ""
+    skrot = f" ({wydzial_skrot})" if wydzial_skrot else ""
+    wiersz_wydzialu = rf"\\{_tex(wydzial + skrot)}" if wydzial else ""
     return rf"""
 \begin{{titlepage}}
 \thispagestyle{{empty}}
@@ -174,7 +180,8 @@ def zastosuj(
     temat: str,
     projekt: str | None = None,
     katalog_src: str = "../src",
-    wydzial: str = "",
+    wydzial: str = WYDZIAL,
+    wydzial_skrot: str = WYDZIAL_SKROT,
     repozytorium: str | None = None,
 ) -> None:
     """Ustawia w przestrzeni nazw ``conf.py`` pełną konfigurację wg szablonu.
@@ -189,6 +196,7 @@ def zastosuj(
     :param projekt: krótka nazwa projektu; domyślnie ``pakiet``
     :param katalog_src: katalog źródeł względem ``docs``
     :param wydzial: wydział autora pokazywany pod nazwiskiem; pusty — pomijany
+    :param wydzial_skrot: skrót wydziału (strona tytułowa i stopka HTML)
     :param repozytorium: adres repozytorium GitHub (link „Edytuj” w HTML)
     """
     wersja = wersja_z_modulu(pakiet, katalog_src)
@@ -217,6 +225,7 @@ def zastosuj(
             "zus_www": WWW,
             "zus_autor": AUTOR,
             "zus_wydzial": wydzial,
+            "zus_wydzial_skrot": wydzial_skrot,
         },
         html_theme_options={
             "light_css_variables": {
@@ -256,7 +265,7 @@ def zastosuj(
             "fncychap": "",
             "geometry": r"\usepackage[a4paper,margin=2cm,bottom=2.6cm,footskip=1.1cm]{geometry}",
             "preamble": _preambula_latex(),
-            "maketitle": _strona_tytulowa(temat, wersja, wydzial),
+            "maketitle": _strona_tytulowa(temat, wersja, wydzial, wydzial_skrot),
             "releasename": "Wersja",
         },
     )

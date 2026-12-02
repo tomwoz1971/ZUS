@@ -22,7 +22,10 @@ env/
 htmlcov/
 
 # IDE
-.vscode/
+.vscode/*
+# Wspólne zadania VS Code (bump wersji, historia zmian) są wersjonowane.
+!.vscode/tasks.json
+!.vscode/extensions.json
 .idea/
 
 # OS

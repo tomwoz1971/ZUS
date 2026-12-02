@@ -1,0 +1,55 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Bump: patch (x.y.Z → x.y.Z+1)",
+      "type": "shell",
+      "command": "bump-my-version bump patch",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Bump: minor (x.Y.z → x.Y+1.0)",
+      "type": "shell",
+      "command": "bump-my-version bump minor",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Bump: major (X.y.z → X+1.0.0)",
+      "type": "shell",
+      "command": "bump-my-version bump major",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Bump: podgląd możliwych wersji",
+      "type": "shell",
+      "command": "bump-my-version show-bump",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Historia zmian: podgląd niewydanych zmian",
+      "type": "shell",
+      "command": "python tools/changelog.py --podglad",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    }
+  ]
+}

@@ -31,6 +31,7 @@ dev = [
     "testcontainers>=4.0",
     "pandas-stubs",
     "bump-my-version>=0.28",
+    "git-cliff>=2.0",
 ]
 docs = [
     "sphinx>=7.0",
@@ -62,6 +63,8 @@ commit = true
 tag = true
 tag_name = "v{new_version}"
 message = "chore: bump version {current_version} → {new_version}"
+# Przed commitem z nową wersją dopisuje sekcję do docs/changelog.rst (git-cliff).
+pre_commit_hooks = ["python tools/changelog.py"]
 
 [[tool.bumpversion.files]]
 filename = "pyproject.toml"
@@ -73,3 +76,59 @@ replace = 'version = "{new_version}"'
 filename = "src/zus_db_utils/__init__.py"
 search = '__version__ = "{current_version}"'
 replace = '__version__ = "{new_version}"'
+
+# Automatyczna historia zmian (docs/changelog.rst) — git-cliff + tools/changelog.py.
+# Hook uruchamiany przez bump-my-version tuż przed commitem z nową wersją.
+# Konwencja commitów: Conventional Commits, np. "feat: ...", "fix(core): ...".
+[tool.git-cliff.changelog]
+header = ""
+footer = ""
+trim = true
+body = """
+{%- if version -%}
+  {%- set numer = version | trim_start_matches(pat="v") -%}
+  {%- set data = timestamp | date(format="%Y-%m-%d") -%}
+  {%- set naglowek = numer ~ " (" ~ data ~ ")" -%}
+{%- else -%}
+  {%- set naglowek = "Niewydane" -%}
+{%- endif -%}
+{{ naglowek }}
+{% for i in range(end=naglowek | length) %}-{% endfor %}
+{% for group, commits in commits | group_by(attribute="group") %}
+{{ group | striptags | trim }}
+{% for i in range(end=group | striptags | trim | length) %}~{% endfor %}
+
+{% for commit in commits -%}
+* {% if commit.breaking %}**[ZMIANA NIEKOMPATYBILNA]** {% endif -%}
+  {% if commit.scope %}``{{ commit.scope }}``: {% endif -%}
+  {{ commit.message | split(pat="\n") | first | trim | upper_first }}
+{% endfor -%}
+{% endfor %}
+"""
+
+[tool.git-cliff.git]
+conventional_commits = true
+filter_unconventional = false
+split_commits = false
+protect_breaking_commits = true
+filter_commits = false
+tag_pattern = "v[0-9].*"
+topo_order = false
+sort_commits = "oldest"
+commit_parsers = [
+    { message = "^Merge ", skip = true },
+    { message = "^chore: bump version", skip = true },
+    { message = "^chore\\(release\\)", skip = true },
+    { message = "^deepagent-snapshot", skip = true },
+    { message = "^feat", group = "<!-- 0 -->Nowe funkcje" },
+    { message = "^fix", group = "<!-- 1 -->Poprawki błędów" },
+    { message = "^perf", group = "<!-- 2 -->Wydajność" },
+    { message = "^refactor", group = "<!-- 3 -->Refaktoryzacja" },
+    { message = "^docs", group = "<!-- 4 -->Dokumentacja" },
+    { message = "^test", group = "<!-- 5 -->Testy" },
+    { message = "^(chore|build|ci|style)", group = "<!-- 6 -->Prace porządkowe" },
+    { message = "^(Dodaj|Dodano|Nowa|Nowy)", group = "<!-- 0 -->Nowe funkcje" },
+    { message = "^(Napraw|Popraw)", group = "<!-- 1 -->Poprawki błędów" },
+    { message = "(?i)dokumentacj", group = "<!-- 4 -->Dokumentacja" },
+    { message = ".*", group = "<!-- 9 -->Inne zmiany" },
+]

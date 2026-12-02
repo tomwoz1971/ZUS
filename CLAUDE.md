@@ -361,9 +361,13 @@ mypy src
 
 ## Wersjonowanie
 
-Przy każdej zmianie publicznego API lub nowej funkcjonalności należy zaktualizować
-wersję w `pyproject.toml` (pole `version` w sekcji `[project]`) oraz dodać wpis
-do `docs/changelog.rst`. Wersjonowanie według [SemVer](https://semver.org/):
+Wersję podbija się wyłącznie przez `bump-my-version bump patch|minor|major`
+(aktualizuje `pyproject.toml` i `__version__`, tworzy commit i tag `v*`).
+Wpis w `docs/changelog.rst` generowany jest wtedy automatycznie z opisów
+commitów (`tools/changelog.py` + git-cliff) — opisy commitów pisać w konwencji
+Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`;
+`feat!:` dla zmian niekompatybilnych), zwięźle i po polsku.
+Wersjonowanie według [SemVer](https://semver.org/):
 `MAJOR.MINOR.PATCH` — nowa strategia / backend to MINOR, bugfix to PATCH.
 
 ## Czego NIE robić

@@ -8,6 +8,6 @@
   <a href="https://{{ zus_www }}">{{ zus_www }}</a>
   <span class="zus-sep">|</span>
   <span>{{ zus_oznaczenie }}</span>
-  <span class="zus-stopka-autor">Opracowanie: {{ zus_autor }}{% if zus_wydzial %} – {{ zus_wydzial }}{% endif %} · wersja {{ release }}</span>
+  <span class="zus-stopka-autor">Opracowanie: {{ zus_autor }}{% if zus_wydzial_skrot %} ({{ zus_wydzial_skrot }}){% endif %} · wersja {{ release }}</span>
 </div>
 {% endblock footer %}
