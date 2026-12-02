@@ -1,3 +1,5 @@
+"""Abstrakcyjna klasa bazowa backendów baz danych."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -25,10 +27,17 @@ class Backend(ABC):
     @property
     @abstractmethod
     def engine(self) -> Engine:
-        """Silnik SQLAlchemy do uzycia przez strategie i query."""
+        """Silnik SQLAlchemy do użycia przez strategie i zapytania.
+
+        :returns: skonfigurowany silnik SQLAlchemy
+        """
 
     def supports(self, strategy: str) -> bool:
-        """Sprawdza czy backend wspiera strategie o podanej nazwie."""
+        """Sprawdza, czy backend wspiera strategię o podanej nazwie.
+
+        :param strategy: nazwa strategii, np. ``"upsert"``
+        :returns: ``True``, gdy strategia jest w :attr:`supported_strategies`
+        """
         return strategy in self.supported_strategies
 
     def dispose(self) -> None:

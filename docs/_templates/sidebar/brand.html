@@ -1,0 +1,10 @@
+{#- Nagłówek paska bocznego wg szablonu dokumentu ZUS „Centrum Informatyki”. -#}
+<a class="sidebar-brand zus-brand" href="{{ pathto(master_doc) }}">
+  <div class="zus-brand-pas">
+    <span class="zus-brand-jednostka">{{ zus_jednostka | upper }}</span>
+    <img class="zus-brand-logo" src="{{ pathto('_static/zus/logo_zus.png', 1) }}" alt="Logo ZUS"/>
+  </div>
+  <div class="zus-brand-akcent"></div>
+  <span class="sidebar-brand-text">{{ project }}</span>
+  <span class="zus-brand-wersja">Wersja {{ release }}</span>
+</a>

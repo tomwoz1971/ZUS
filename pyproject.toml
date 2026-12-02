@@ -7,6 +7,9 @@ name = "zus_db_utils"
 version = "0.4.1"
 description = "Zapis zagregowanych danych z pipeline'ow analitycznych do roznych backendow"
 requires-python = ">=3.9"
+authors = [
+    { name = "Tomasz Woźniak" },
+]
 dependencies = [
     "sqlalchemy>=2.0,<3.0",
     "pandas>=2.0",

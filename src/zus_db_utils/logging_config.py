@@ -1,3 +1,5 @@
+"""Konfiguracja logowania pakietu :mod:`zus_db_utils` do pliku."""
+
 from __future__ import annotations
 
 import logging

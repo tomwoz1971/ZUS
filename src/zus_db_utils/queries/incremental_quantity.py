@@ -1,3 +1,11 @@
+"""Odczyt danych zapisanych strategią ``incremental_quantity``.
+
+Funkcje zwracają bieżący stan (:func:`read_current`), snapshoty na siatce
+czasu (:func:`read_snapshots`) oraz przyrosty między krokami
+(:func:`read_increments`). Wspierane dialekty: SQLite, PostgreSQL, MS SQL.
+Znaczniki czasu w bazie są w UTC, w wynikach — w strefie ``Europe/Warsaw``.
+"""
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -91,6 +99,9 @@ def read_snapshots(
     :param start: poczatek siatki czasu (UTC; naive lub aware)
     :param end: koniec siatki (wlacznie)
     :param step: ``"hour" | "day" | "week"`` lub ``timedelta``
+    :param quantity_col: kolumna pomiaru
+    :param valid_from_col: kolumna początku ważności
+    :param valid_to_col: kolumna końca ważności
     :param filters: opcjonalne filtry ``{kolumna: wartosc}``; skalar → ``=``,
         lista/krotka → ``IN``
     :returns: DataFrame z kolumnami ``keys + ["ts", quantity_col]``;
@@ -142,9 +153,22 @@ def read_increments(
     Implementacja: :func:`read_snapshots` + ``DataFrame.groupby(keys).diff()``.
     Pierwszy krok kazdego klucza ma ``przyrost = NaN`` (brak baseline'u).
 
+    :param engine: silnik SQLAlchemy (SQLite, PostgreSQL lub MS SQL)
+    :param table: nazwa tabeli
+    :param keys: kolumny klucza biznesowego
+    :param start: początek siatki czasu (UTC; naive lub aware)
+    :param end: koniec siatki (włącznie)
+    :param step: ``"hour" | "day" | "week"`` lub ``timedelta``
+    :param quantity_col: kolumna pomiaru
+    :param valid_from_col: kolumna początku ważności
+    :param valid_to_col: kolumna końca ważności
     :param filters: opcjonalne filtry ``{kolumna: wartosc}``; skalar → ``=``,
         lista/krotka → ``IN``
     :returns: DataFrame z kolumnami ``keys + ["ts", "przyrost"]``
+    :raises SchemaValidationError: gdy tabela nie ma wymaganych kolumn
+    :raises UnsupportedStrategyError: gdy dialekt nie jest wspierany
+    :raises ValueError: gdy ``step`` jest niepoprawny lub filters odwołuje się
+        do nieistniejących kolumn
     """
     snaps = read_snapshots(
         engine,
@@ -166,6 +190,11 @@ def read_increments(
 
 
 def _ensure_supported_dialect(engine: Engine) -> None:
+    """Sprawdza, czy dialekt silnika jest wspierany przez procedury odczytu.
+
+    :param engine: silnik SQLAlchemy
+    :raises UnsupportedStrategyError: gdy dialekt spoza :data:`SUPPORTED_DIALECTS`
+    """
     if engine.dialect.name not in SUPPORTED_DIALECTS:
         raise UnsupportedStrategyError(
             f"Procedury query wspieraja: {sorted(SUPPORTED_DIALECTS)} "
@@ -181,6 +210,17 @@ def _reflect_and_validate(
     valid_from_col: str,
     valid_to_col: str,
 ) -> Table:
+    """Odczytuje strukturę tabeli z bazy i sprawdza obecność wymaganych kolumn.
+
+    :param engine: silnik SQLAlchemy
+    :param table: nazwa tabeli
+    :param keys: kolumny klucza biznesowego
+    :param quantity_col: kolumna pomiaru
+    :param valid_from_col: kolumna początku ważności
+    :param valid_to_col: kolumna końca ważności
+    :returns: odbita (reflected) tabela SQLAlchemy
+    :raises SchemaValidationError: gdy brakuje którejś z wymaganych kolumn
+    """
     metadata = MetaData()
     tbl = Table(table, metadata, autoload_with=engine)
     required = set(keys) | {quantity_col, valid_from_col, valid_to_col}
@@ -194,7 +234,12 @@ def _reflect_and_validate(
 
 
 def _validate_filters(filters: dict[str, Any], valid_cols: set[str]) -> None:
-    """Sprawdza, ze wszystkie klucze filtrow istnieja jako kolumny tabeli."""
+    """Sprawdza, że wszystkie klucze filtrów istnieją jako kolumny tabeli.
+
+    :param filters: filtry ``{kolumna: wartość}``
+    :param valid_cols: nazwy kolumn tabeli
+    :raises ValueError: gdy filtr odwołuje się do nieistniejącej kolumny
+    """
     unknown = set(filters) - valid_cols
     if unknown:
         raise ValueError(f"Nieznane kolumny w filters: {sorted(unknown)}")
@@ -203,8 +248,11 @@ def _validate_filters(filters: dict[str, Any], valid_cols: set[str]) -> None:
 def _build_filter_sql(
     filters: dict[str, Any], alias: str = "t"
 ) -> tuple[str, dict[str, Any]]:
-    """Buduje fragment SQL WHERE i parametry dla filtrow rownosci/IN.
+    """Buduje fragment SQL WHERE i parametry dla filtrów równości/IN.
 
+    :param filters: filtry ``{kolumna: wartość}``; skalar → ``=``,
+        lista/krotka → ``IN``
+    :param alias: alias tabeli używany w zapytaniu
     :returns: krotka ``(fragment_sql, params)``; fragment zaczyna sie od
         ``AND`` jesli filtry niepuste, inaczej pusty string
     :raises ValueError: gdy lista wartosci IN jest pusta
@@ -238,6 +286,22 @@ def _snapshots_sql_sqlite(
     step: Step,
     filters: dict[str, Any],
 ) -> tuple[TextClause, dict[str, Any]]:
+    """Buduje zapytanie snapshotów dla dialektu SQLite.
+
+    Siatka czasu generowana rekurencyjnym CTE, porównania przez ``julianday``.
+
+    :param table: nazwa tabeli
+    :param keys: kolumny klucza biznesowego
+    :param quantity_col: kolumna pomiaru
+    :param valid_from_col: kolumna początku ważności
+    :param valid_to_col: kolumna końca ważności
+    :param start: początek siatki czasu
+    :param end: koniec siatki czasu (włącznie)
+    :param step: krok siatki — ``"hour" | "day" | "week"`` lub ``timedelta``
+    :param filters: filtry ``{kolumna: wartość}`` (może być pusty słownik)
+    :returns: krotka ``(zapytanie, parametry)`` gotowa dla ``pd.read_sql_query``
+    :raises ValueError: gdy ``step`` jest niepoprawny lub lista IN jest pusta
+    """
     modifier = _step_to_sqlite_modifier(step)
     key_cols = ", ".join(f"t.{k}" for k in keys)
     filter_clause, filter_params = _build_filter_sql(filters)
@@ -280,6 +344,22 @@ def _snapshots_sql_postgresql(
     step: Step,
     filters: dict[str, Any],
 ) -> tuple[TextClause, dict[str, Any]]:
+    """Buduje zapytanie snapshotów dla dialektu PostgreSQL.
+
+    Siatka czasu generowana funkcją ``generate_series``.
+
+    :param table: nazwa tabeli
+    :param keys: kolumny klucza biznesowego
+    :param quantity_col: kolumna pomiaru
+    :param valid_from_col: kolumna początku ważności
+    :param valid_to_col: kolumna końca ważności
+    :param start: początek siatki czasu
+    :param end: koniec siatki czasu (włącznie)
+    :param step: krok siatki — ``"hour" | "day" | "week"`` lub ``timedelta``
+    :param filters: filtry ``{kolumna: wartość}`` (może być pusty słownik)
+    :returns: krotka ``(zapytanie, parametry)`` gotowa dla ``pd.read_sql_query``
+    :raises ValueError: gdy ``step`` jest niepoprawny lub lista IN jest pusta
+    """
     interval = _step_to_postgres_interval(step)
     key_cols = ", ".join(f"t.{k}" for k in keys)
     filter_clause, filter_params = _build_filter_sql(filters)
@@ -320,6 +400,22 @@ def _snapshots_sql_mssql(
     step: Step,
     filters: dict[str, Any],
 ) -> tuple[TextClause, dict[str, Any]]:
+    """Buduje zapytanie snapshotów dla dialektu MS SQL Server.
+
+    Siatka czasu generowana rekurencyjnym CTE z ``OPTION (MAXRECURSION 0)``.
+
+    :param table: nazwa tabeli
+    :param keys: kolumny klucza biznesowego
+    :param quantity_col: kolumna pomiaru
+    :param valid_from_col: kolumna początku ważności
+    :param valid_to_col: kolumna końca ważności
+    :param start: początek siatki czasu
+    :param end: koniec siatki czasu (włącznie)
+    :param step: krok siatki — ``"hour" | "day" | "week"`` lub ``timedelta``
+    :param filters: filtry ``{kolumna: wartość}`` (może być pusty słownik)
+    :returns: krotka ``(zapytanie, parametry)`` gotowa dla ``pd.read_sql_query``
+    :raises ValueError: gdy ``step`` jest niepoprawny lub lista IN jest pusta
+    """
     secs = _step_to_seconds(step)
     key_cols = ", ".join(f"t.{k}" for k in keys)
     filter_clause, filter_params = _build_filter_sql(filters)
@@ -353,6 +449,12 @@ def _snapshots_sql_mssql(
 
 
 def _step_to_sqlite_modifier(step: Step) -> str:
+    """Zamienia krok siatki na modyfikator funkcji ``datetime()`` SQLite.
+
+    :param step: ``"hour" | "day" | "week"`` lub dodatni ``timedelta``
+    :returns: modyfikator, np. ``"+1 day"``
+    :raises ValueError: gdy ``step`` jest nieobsługiwany lub ``timedelta`` nie jest dodatni
+    """
     if isinstance(step, timedelta):
         secs = int(step.total_seconds())
         if secs <= 0:
@@ -368,6 +470,12 @@ def _step_to_sqlite_modifier(step: Step) -> str:
 
 
 def _step_to_postgres_interval(step: Step) -> str:
+    """Zamienia krok siatki na literał ``interval`` PostgreSQL.
+
+    :param step: ``"hour" | "day" | "week"`` lub dodatni ``timedelta``
+    :returns: literał interwału, np. ``"1 day"``
+    :raises ValueError: gdy ``step`` jest nieobsługiwany lub ``timedelta`` nie jest dodatni
+    """
     if isinstance(step, timedelta):
         secs = int(step.total_seconds())
         if secs <= 0:
@@ -383,6 +491,12 @@ def _step_to_postgres_interval(step: Step) -> str:
 
 
 def _step_to_seconds(step: Step) -> int:
+    """Zamienia krok siatki na liczbę sekund (MS SQL ``DATEADD``).
+
+    :param step: ``"hour" | "day" | "week"`` lub dodatni ``timedelta``
+    :returns: długość kroku w sekundach
+    :raises ValueError: gdy ``step`` jest nieobsługiwany lub ``timedelta`` nie jest dodatni
+    """
     if isinstance(step, timedelta):
         secs = int(step.total_seconds())
         if secs <= 0:
@@ -398,16 +512,31 @@ def _step_to_seconds(step: Step) -> int:
 
 
 def _to_iso_utc(ts: datetime) -> str:
+    """Formatuje znacznik czasu jako tekst UTC ``YYYY-MM-DD HH:MM:SS``.
+
+    :param ts: znacznik czasu (naive traktowany jako UTC)
+    :returns: tekstowa reprezentacja w UTC
+    """
     return _to_naive_utc(ts).strftime("%Y-%m-%d %H:%M:%S")
 
 
 def _to_naive_utc(ts: datetime) -> datetime:
+    """Konwertuje znacznik czasu do UTC bez informacji o strefie.
+
+    :param ts: znacznik czasu (naive traktowany jako UTC)
+    :returns: naive ``datetime`` w UTC
+    """
     if ts.tzinfo is not None:
         return ts.astimezone(timezone.utc).replace(tzinfo=None)
     return ts
 
 
 def _utc_to_local(s: pd.Series) -> pd.Series:
+    """Konwertuje serię znaczników czasu z UTC do strefy ``Europe/Warsaw``.
+
+    :param s: seria znaczników czasu w UTC
+    :returns: seria tz-aware w strefie :data:`LOCAL_TZ`
+    """
     converted = pd.to_datetime(s, utc=True)
     assert isinstance(converted, pd.Series)
     result = converted.dt.tz_convert(LOCAL_TZ)

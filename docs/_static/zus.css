@@ -1,36 +1,93 @@
 /* ==========================================================================
-   Szablon ZUS — nadpisania motywu Furo
+   Szablon ZUS „Centrum Informatyki” — nadpisania motywu Furo
+   Kolory: granat #003E70, zieleń #009B34, szary #BEC5D0, tekst #1F497D
    ========================================================================== */
 
-/* --- Pasek boczny: logo / nazwa projektu --------------------------------- */
-.sidebar-brand {
-    border-bottom: 2px solid var(--color-brand-primary);
-    padding-bottom: 0.8rem;
-    margin-bottom: 0.5rem;
+:root {
+    --zus-granat: #003E70;
+    --zus-zielen: #009B34;
+    --zus-szary: #BEC5D0;
+    --zus-tekst: #1F497D;
 }
 
-.sidebar-brand-text {
+/* --- Pasek boczny: pas „CENTRUM INFORMATYKI” z logo ZUS ------------------- */
+.sidebar-brand.zus-brand {
+    display: block;
+    padding: 0;
+    margin: 0 0 0.6rem 0;
+    text-decoration: none;
+}
+
+.zus-brand-pas {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    background: var(--zus-granat);
+    padding: 0.8rem 0.9rem;
+}
+
+.zus-brand-jednostka {
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    max-width: 7rem;
+}
+
+.zus-brand-logo {
+    height: 1.6rem;
+    width: auto;
+}
+
+.zus-brand-akcent {
+    height: 6px;
+    background: linear-gradient(to right, var(--zus-zielen) 0 70%, var(--zus-szary) 70% 100%);
+}
+
+.zus-brand .sidebar-brand-text {
+    display: block;
+    margin: 0.7rem 0.9rem 0 0.9rem;
     font-size: 1.05rem;
     font-weight: 700;
-    letter-spacing: -0.01em;
     color: var(--color-brand-primary) !important;
+    text-align: left;
 }
 
-/* --- Nagłówki API -------------------------------------------------------- */
+.zus-brand-wersja {
+    display: block;
+    margin: 0.1rem 0.9rem 0 0.9rem;
+    font-size: 0.8rem;
+    color: var(--color-foreground-secondary);
+}
+
+/* --- Nagłówki ------------------------------------------------------------ */
+h1 {
+    color: var(--color-brand-primary);
+    border-bottom: 3px solid var(--zus-zielen);
+    padding-bottom: 0.3rem;
+}
+
 h1, h2, h3 {
     font-weight: 600;
 }
 
-/* --- Podkreślenie sekcji klas / funkcji ---------------------------------- */
+/* --- Sygnatury klas / funkcji -------------------------------------------- */
 dt.sig {
-    border-left: 3px solid var(--color-brand-primary);
+    border-left: 3px solid var(--zus-zielen);
     padding-left: 0.5rem;
     background: color-mix(in srgb, var(--color-brand-primary) 5%, transparent);
 }
 
+[data-theme="dark"] dt.sig {
+    background: color-mix(in srgb, var(--color-brand-primary) 10%, transparent);
+}
+
 /* --- Admonitions --------------------------------------------------------- */
-.admonition.note > .admonition-title {
-    background-color: var(--color-brand-primary);
+.admonition.note > .admonition-title,
+.admonition.note > .admonition-title::before {
+    background-color: var(--zus-granat);
 }
 
 .admonition.warning > .admonition-title {
@@ -46,14 +103,23 @@ a:hover {
     text-decoration: underline;
 }
 
-/* --- Stopka -------------------------------------------------------------- */
-footer {
-    border-top: 1px solid var(--color-brand-primary);
+/* --- Stopka wg szablonu: zielona linia + „Centrum Informatyki | www.zus.pl | CI-OHD” */
+.zus-stopka {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    padding-top: 0.5rem;
+    border-top: 2px solid var(--zus-zielen);
     font-size: 0.82rem;
-    opacity: 0.75;
+    color: var(--color-foreground-secondary);
 }
 
-/* --- Ciemny motyw: subtelna ramka sekcji --------------------------------- */
-[data-theme="dark"] dt.sig {
-    background: color-mix(in srgb, var(--color-brand-primary) 10%, transparent);
+.zus-stopka .zus-sep {
+    color: var(--zus-szary);
+}
+
+.zus-stopka-autor {
+    margin-left: auto;
 }

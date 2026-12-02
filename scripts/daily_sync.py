@@ -21,7 +21,10 @@ import logging
 
 
 def main() -> int:
-    """Główna funkcja skryptu - zwraca kod wyjścia (0 = sukces, >0 = błąd)."""
+    """Główna funkcja skryptu synchronizacji dziennej.
+
+    :returns: kod wyjścia procesu (``0`` — sukces, ``>0`` — błąd)
+    """
     # Konfiguracja logowania - logi do pliku w /home/ubuntu/ZUS/logs/
     log_dir = PROJECT_ROOT / "logs"
     log_dir.mkdir(exist_ok=True)

@@ -142,6 +142,25 @@ docs/                         # Dokumentacja Sphinx
 └── conf.py
 ```
 
+## Dokumentacja
+
+Dokumentacja Sphinx (w języku polskim) korzysta ze wspólnej formatki ZUS
+„Centrum Informatyki” (`docs/_ext/zus_szablon.py`): motyw Furo z kolorystyką
+i logo ZUS w HTML oraz strona tytułowa i stopka wg szablonu dokumentu Word
+w PDF. Numer wersji jest odczytywany z `__version__` pakietu — nie trzeba go
+zmieniać w `docs/conf.py`.
+
+```bash
+pip install -e ".[docs]"
+cd docs
+make html        # HTML → docs/_build/html/index.html (Windows: make.bat html)
+make latexpdf    # PDF  → docs/_build/latex/*.pdf (wymaga XeLaTeX, np. TeX Live / MiKTeX)
+```
+
+Docstringi piszemy w stylu Sphinx (reST): `:param nazwa:`, `:returns:`,
+`:raises Wyjątek:` (typy wynikają z adnotacji). Parametry konstruktora opisuje
+docstring klasy.
+
 ## Testy
 
 ```bash
