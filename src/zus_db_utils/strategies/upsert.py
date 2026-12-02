@@ -1,3 +1,5 @@
+"""Strategia ``upsert`` — wstawianie nowych i aktualizacja istniejących wierszy."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -49,6 +51,7 @@ class Upsert:
         keys: list[str],
         batch_size: int = 10_000,
     ) -> None:
+        """Inicjalizuje strategię; parametry opisano w docstringu klasy."""
         if not keys:
             raise ValueError("keys nie moze byc pusta lista")
         self.keys = list(keys)
@@ -110,6 +113,14 @@ class Upsert:
         records: list[dict],
         value_cols: list[str],
     ) -> tuple[int, int]:
+        """Zapisuje jeden batch: wstawia nowe klucze, aktualizuje istniejące.
+
+        :param conn: otwarte połączenie w transakcji
+        :param tbl: tabela docelowa
+        :param records: rekordy batcha (słowniki ``{kolumna: wartość}``)
+        :param value_cols: kolumny wartości aktualizowane dla istniejących kluczy
+        :returns: krotka ``(liczba_wstawionych, liczba_zaktualizowanych)``
+        """
         existing_key_set = self._fetch_existing_keys(conn, tbl, records)
 
         to_insert = []
@@ -141,6 +152,13 @@ class Upsert:
         tbl: Table,
         records: list[dict],
     ) -> set[tuple]:
+        """Pobiera z bazy klucze biznesowe rekordów batcha, które już istnieją.
+
+        :param conn: otwarte połączenie
+        :param tbl: tabela docelowa
+        :param records: rekordy batcha
+        :returns: zbiór krotek wartości kluczy obecnych w tabeli
+        """
         key_cols = [tbl.c[k] for k in self.keys]
         if len(self.keys) == 1:
             k = self.keys[0]
@@ -153,6 +171,11 @@ class Upsert:
         return {tuple(row) for row in rows}
 
     def _validate_dataframe(self, df: pd.DataFrame) -> None:
+        """Sprawdza, czy wejście zawiera wszystkie kolumny klucza.
+
+        :param df: znormalizowane dane wejściowe
+        :raises SchemaValidationError: gdy brakuje kolumny klucza
+        """
         missing = set(self.keys) - set(df.columns)
         if missing:
             raise SchemaValidationError(
@@ -160,6 +183,11 @@ class Upsert:
             )
 
     def _validate_table(self, tbl: Table) -> None:
+        """Sprawdza, czy tabela docelowa zawiera wszystkie kolumny klucza.
+
+        :param tbl: odbita tabela docelowa
+        :raises SchemaValidationError: gdy brakuje kolumny klucza
+        """
         actual = {c.name for c in tbl.columns}
         missing = set(self.keys) - actual
         if missing:

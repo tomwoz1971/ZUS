@@ -1,3 +1,11 @@
+"""Główne API pakietu: :class:`AggWriter` (zapis) i :class:`AggReader` (odczyt).
+
+Moduł zawiera też rejestry backendów i strategii oraz funkcje
+rozwiązujące credential i backend na podstawie nazw.
+
+.. moduleauthor:: Tomasz Woźniak
+"""
+
 from __future__ import annotations
 
 import logging
@@ -144,6 +152,7 @@ class AggWriter:
         backend_kwargs: dict[str, Any] | None = None,
         **strategy_kwargs: Any,
     ) -> None:
+        """Inicjalizuje writer; parametry opisano w docstringu klasy."""
         resolved_credential = resolve_credential(credential, credential_store)
         self.backend = resolve_backend(
             backend, resolved_credential, backend_kwargs or {}
@@ -166,8 +175,13 @@ class AggWriter:
     def write(self, data: Any, table: str, **kwargs: Any) -> WriteResult:
         """Wywołuje ``strategy.write(backend.engine, data, table, **kwargs)``.
 
-        Pozostale kwargs (np. ``as_of``) przekazywane bez zmian
+        Pozostałe kwargs (np. ``as_of``) przekazywane bez zmian
         do strategii.
+
+        :param data: dane wejściowe — ``DataFrame``, ``dict`` lub ``list[dict]``
+        :param table: nazwa tabeli docelowej
+        :param kwargs: dodatkowe argumenty strategii (np. ``as_of``)
+        :returns: wynik zapisu zwrócony przez strategię
         """
         return self.strategy.write(self.backend.engine, data, table, **kwargs)  # type: ignore[no-any-return]
 
@@ -176,6 +190,10 @@ class AggWriter:
         self.backend.dispose()
 
     def __enter__(self) -> AggWriter:
+        """Wejście w blok ``with``.
+
+        :returns: ta sama instancja
+        """
         return self
 
     def __exit__(
@@ -184,6 +202,12 @@ class AggWriter:
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
+        """Wyjście z bloku ``with`` — zamyka pulę połączeń backendu.
+
+        :param exc_type: typ wyjątku zgłoszonego w bloku lub ``None``
+        :param exc_val: instancja wyjątku lub ``None``
+        :param exc_tb: ślad stosu wyjątku lub ``None``
+        """
         self.dispose()
 
 
@@ -249,6 +273,7 @@ class AggReader:
         valid_from_col: str = "data_od",
         valid_to_col: str = "data_do",
     ) -> None:
+        """Inicjalizuje reader; parametry opisano w docstringu klasy."""
         if not keys:
             raise ValueError("keys nie moze byc pusta lista")
 
@@ -439,6 +464,10 @@ class AggReader:
         self.backend.dispose()
 
     def __enter__(self) -> AggReader:
+        """Wejście w blok ``with``.
+
+        :returns: ta sama instancja
+        """
         return self
 
     def __exit__(
@@ -447,4 +476,10 @@ class AggReader:
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
+        """Wyjście z bloku ``with`` — zamyka pulę połączeń backendu.
+
+        :param exc_type: typ wyjątku zgłoszonego w bloku lub ``None``
+        :param exc_val: instancja wyjątku lub ``None``
+        :param exc_tb: ślad stosu wyjątku lub ``None``
+        """
         self.dispose()

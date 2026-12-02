@@ -1,3 +1,10 @@
+"""Hierarchia wyjątków pakietu :mod:`zus_db_utils`.
+
+Wszystkie wyjątki dziedziczą po :class:`ZusDbUtilsError`, dzięki czemu
+można je przechwycić jednym blokiem ``except``.
+"""
+
+
 class ZusDbUtilsError(Exception):
     """Bazowy wyjatek modulu."""
 

@@ -1,3 +1,5 @@
+"""Backend PostgreSQL (``psycopg2``)."""
+
 from __future__ import annotations
 
 from typing import ClassVar
@@ -39,6 +41,7 @@ class PostgresBackend(Backend):
         port: int | None = None,
         database: str | None = None,
     ) -> None:
+        """Inicjalizuje backend; parametry opisano w docstringu klasy."""
         meta = credential.metadata
         resolved_host = host or meta.get("host")
         resolved_port = port or meta.get("port") or DEFAULT_PORT
@@ -59,11 +62,19 @@ class PostgresBackend(Backend):
 
     @classmethod
     def from_url(cls, url: str) -> PostgresBackend:
-        """Tworzy backend z gotowego SQLAlchemy URL (omija walidacje credentiala)."""
+        """Tworzy backend z gotowego SQLAlchemy URL (omija walidację credentiala).
+
+        :param url: SQLAlchemy URL, np. ``postgresql+psycopg2://user:pass@host/db``
+        :returns: nowa instancja backendu
+        """
         instance = cls.__new__(cls)
         instance._engine = create_engine(url)
         return instance
 
     @property
     def engine(self) -> Engine:
+        """Silnik SQLAlchemy połączony z PostgreSQL.
+
+        :returns: silnik utworzony w konstruktorze lub :meth:`from_url`
+        """
         return self._engine

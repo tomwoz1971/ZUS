@@ -1,3 +1,5 @@
+"""Adaptery danych wejściowych — normalizacja do :class:`pandas.DataFrame`."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

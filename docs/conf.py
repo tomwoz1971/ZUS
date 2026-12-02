@@ -1,4 +1,9 @@
-"""Sphinx configuration for zus_db_utils documentation."""
+"""Konfiguracja Sphinx dla dokumentacji pakietu ``zus_db_utils``.
+
+Formatka (strona tytułowa PDF, kolory, logo, stopka) oraz metadane
+(autor, język polski, wersja odczytana z ``zus_db_utils.__version__``)
+pochodzą ze wspólnego modułu :mod:`zus_szablon` w ``docs/_ext``.
+"""
 
 from __future__ import annotations
 
@@ -6,16 +11,19 @@ import os
 import sys
 
 sys.path.insert(0, os.path.abspath("../src"))
+sys.path.insert(0, os.path.abspath("_ext"))
+
+import zus_szablon  # noqa: E402
 
 # ---------------------------------------------------------------------------
-# Projekt
+# Projekt, wersja z modułu, język, HTML i PDF wg szablonu ZUS
 # ---------------------------------------------------------------------------
-project = "zus_db_utils"
-copyright = "2026, Zakład Ubezpieczeń Społecznych"
-author = "Zakład Ubezpieczeń Społecznych"
-from zus_db_utils import __version__
-
-release = __version__
+zus_szablon.zastosuj(
+    globals(),
+    pakiet="zus_db_utils",
+    temat="Biblioteka zus_db_utils",
+    repozytorium="https://github.com/tomwoz1971/ZUS/",
+)
 
 # ---------------------------------------------------------------------------
 # Rozszerzenia
@@ -25,11 +33,10 @@ extensions = [
     "sphinx.ext.viewcode",
     "sphinx.ext.intersphinx",
     "sphinx.ext.autosummary",
+    "sphinx.ext.todo",
 ]
 
-templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
-language = "pl"
 
 # ---------------------------------------------------------------------------
 # Autodoc
@@ -44,6 +51,7 @@ autodoc_default_options = {
 autodoc_typehints = "description"
 autodoc_typehints_description_target = "documented"
 autosummary_generate = True
+todo_include_todos = True
 
 # ---------------------------------------------------------------------------
 # Intersphinx
@@ -53,29 +61,4 @@ intersphinx_mapping = {
     "sqlalchemy": ("https://docs.sqlalchemy.org/en/20/", None),
     "pandas": ("https://pandas.pydata.org/docs/", None),
     "pydantic": ("https://docs.pydantic.dev/latest/", None),
-}
-
-# ---------------------------------------------------------------------------
-# HTML — motyw Furo z brandingiem ZUS
-# ---------------------------------------------------------------------------
-html_theme = "furo"
-html_title = "zus_db_utils"
-html_static_path = ["_static"]
-html_css_files = ["zus.css"]
-
-html_theme_options = {
-    "light_css_variables": {
-        "color-brand-primary": "#003F87",
-        "color-brand-content": "#003F87",
-        "color-highlight-on-target": "#dce9f5",
-    },
-    "dark_css_variables": {
-        "color-brand-primary": "#4A90D9",
-        "color-brand-content": "#4A90D9",
-        "color-highlight-on-target": "#1a2e4a",
-    },
-    "navigation_with_keys": True,
-    "source_repository": "https://github.com/tomwoz1971/ZUS/",
-    "source_branch": "main",
-    "source_directory": "docs/",
 }

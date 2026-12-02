@@ -1,3 +1,5 @@
+"""Stor credentiali oparty o systemowy ``keyring`` (Windows Credential Manager)."""
+
 from __future__ import annotations
 
 import json
@@ -35,10 +37,17 @@ class KeyringStore(CredentialStore):
         *,
         backend: KeyringBackend | None = None,
     ) -> None:
+        """Inicjalizuje stor; parametry opisano w docstringu klasy."""
         self._service = service
         self._backend = backend
 
     def get(self, name: str) -> Credential:
+        """Pobiera credential o podanej nazwie.
+
+        :param name: nazwa wpisu
+        :returns: odczytany credential
+        :raises CredentialNotFoundError: gdy brak wpisu
+        """
         if name == INDEX_KEY:
             raise CredentialNotFoundError(f"Brak credentiala o nazwie {name!r}")
         raw = self._get_password(name)
@@ -48,6 +57,12 @@ class KeyringStore(CredentialStore):
         return Credential(**payload)
 
     def set(self, name: str, credential: Credential) -> None:
+        """Zapisuje credential pod podaną nazwą (nadpisuje istniejący wpis).
+
+        :param name: nazwa wpisu
+        :param credential: zapisywany credential
+        :raises ValueError: gdy ``name`` jest zarezerwowaną nazwą indeksu
+        """
         if name == INDEX_KEY:
             raise ValueError(f"{name!r} to nazwa zarezerwowana")
         payload = json.dumps(
@@ -64,6 +79,11 @@ class KeyringStore(CredentialStore):
             self._save_index(names)
 
     def delete(self, name: str) -> None:
+        """Usuwa credential o podanej nazwie.
+
+        :param name: nazwa wpisu
+        :raises CredentialNotFoundError: gdy brak wpisu
+        """
         if self._get_password(name) is None:
             raise CredentialNotFoundError(f"Brak credentiala o nazwie {name!r}")
         self._delete_password(name)
@@ -73,9 +93,17 @@ class KeyringStore(CredentialStore):
             self._save_index(names)
 
     def list_entries(self) -> list[str]:
+        """Zwraca posortowaną listę nazw credentiali w storze.
+
+        :returns: nazwy wpisów (pusta lista, gdy stor jest pusty)
+        """
         return sorted(self._load_index())
 
     def _load_index(self) -> list[str]:
+        """Wczytuje listę nazw wpisów z wpisu indeksowego.
+
+        :returns: nazwy wpisów
+        """
         raw = self._get_password(INDEX_KEY)
         if raw is None:
             return []
@@ -83,20 +111,38 @@ class KeyringStore(CredentialStore):
         return loaded
 
     def _save_index(self, names: list[str]) -> None:
+        """Zapisuje listę nazw wpisów do wpisu indeksowego.
+
+        :param names: nazwy wpisów
+        """
         self._set_password(INDEX_KEY, json.dumps(names))
 
     def _get_password(self, name: str) -> str | None:
+        """Odczytuje surową wartość wpisu z keyringa.
+
+        :param name: nazwa wpisu
+        :returns: wartość wpisu lub ``None``, gdy brak
+        """
         if self._backend is not None:
             return self._backend.get_password(self._service, name)
         return keyring.get_password(self._service, name)
 
     def _set_password(self, name: str, value: str) -> None:
+        """Zapisuje surową wartość wpisu w keyringu.
+
+        :param name: nazwa wpisu
+        :param value: zapisywana wartość
+        """
         if self._backend is not None:
             self._backend.set_password(self._service, name, value)
         else:
             keyring.set_password(self._service, name, value)
 
     def _delete_password(self, name: str) -> None:
+        """Usuwa wpis z keyringa.
+
+        :param name: nazwa wpisu
+        """
         if self._backend is not None:
             self._backend.delete_password(self._service, name)
         else:

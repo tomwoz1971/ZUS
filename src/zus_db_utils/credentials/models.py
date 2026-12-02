@@ -1,3 +1,5 @@
+"""Model danych credentiala (:class:`Credential`)."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -23,6 +25,10 @@ class Credential(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     def __repr__(self) -> str:
+        """Reprezentacja tekstowa z zamaskowanym hasłem.
+
+        :returns: tekst ``Credential(...)`` bez jawnego hasła
+        """
         return (
             f"Credential(username={self.username!r}, "
             f"password='***', metadata={self.metadata!r})"

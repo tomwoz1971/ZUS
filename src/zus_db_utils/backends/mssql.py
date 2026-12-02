@@ -1,3 +1,5 @@
+"""Backend MS SQL Server (``pyodbc``) z wymuszonym SQL Authentication."""
+
 from __future__ import annotations
 
 from typing import ClassVar
@@ -57,6 +59,7 @@ class MSSQLBackend(Backend):
         driver: str = DEFAULT_DRIVER,
         trust_server_certificate: bool = True,
     ) -> None:
+        """Inicjalizuje backend; parametry opisano w docstringu klasy."""
         self._reject_trusted_connection_in_credential(credential)
 
         meta = credential.metadata
@@ -88,6 +91,8 @@ class MSSQLBackend(Backend):
         Waliduje, ze URL nie zawiera ``trusted_connection``
         (case-insensitive, ignoruje whitespace).
 
+        :param url: SQLAlchemy URL, np. ``mssql+pyodbc://user:pass@host/db?driver=...``
+        :returns: nowa instancja backendu
         :raises CredentialError: gdy URL zawiera ``trusted_connection``
         """
         cls._reject_trusted_connection_in_url(url)
@@ -97,10 +102,20 @@ class MSSQLBackend(Backend):
 
     @property
     def engine(self) -> Engine:
+        """Silnik SQLAlchemy połączony z MS SQL Server.
+
+        :returns: silnik utworzony w konstruktorze lub :meth:`from_url`
+        """
         return self._engine
 
     @staticmethod
     def _reject_trusted_connection_in_credential(credential: Credential) -> None:
+        """Odrzuca credential, który nie spełnia wymogów SQL Authentication.
+
+        :param credential: weryfikowany credential
+        :raises CredentialError: gdy hasło jest puste lub ``metadata``
+            zawiera klucz ``trusted_connection``
+        """
         if not credential.password.get_secret_value():
             raise CredentialError(
                 "MSSQLBackend wymaga SQL Authentication (niepuste haslo) — "
@@ -115,6 +130,11 @@ class MSSQLBackend(Backend):
 
     @staticmethod
     def _reject_trusted_connection_in_url(url: str) -> None:
+        """Odrzuca URL wymuszający Windows Authentication.
+
+        :param url: weryfikowany SQLAlchemy URL
+        :raises CredentialError: gdy URL zawiera ``trusted_connection``
+        """
         normalized = url.lower().replace(" ", "")
         if "trusted_connection" in normalized:
             raise CredentialError(

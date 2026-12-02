@@ -1,3 +1,5 @@
+"""Abstrakcyjny interfejs storu credentiali i wybór providera dla platformy."""
+
 from __future__ import annotations
 
 import platform
@@ -23,30 +25,42 @@ class CredentialStore(ABC):
     def get(self, name: str) -> Credential:
         """Pobiera credential o podanej nazwie.
 
+        :param name: nazwa wpisu
+        :returns: odczytany credential
         :raises CredentialNotFoundError: gdy brak wpisu
         :raises CredentialError: gdy stor jest nieczytelny
         """
 
     @abstractmethod
     def set(self, name: str, credential: Credential) -> None:
-        """Zapisuje credential pod podana nazwa (nadpisuje jesli istnieje)."""
+        """Zapisuje credential pod podaną nazwą (nadpisuje, jeśli istnieje).
+
+        :param name: nazwa wpisu
+        :param credential: zapisywany credential
+        """
 
     @abstractmethod
     def delete(self, name: str) -> None:
         """Usuwa credential.
 
+        :param name: nazwa wpisu
         :raises CredentialNotFoundError: gdy brak wpisu
         """
 
     @abstractmethod
     def list_entries(self) -> list[str]:
-        """Zwraca posortowana liste nazw credentiali w storze."""
+        """Zwraca posortowaną listę nazw credentiali w storze.
+
+        :returns: nazwy wpisów
+        """
 
     def rotate(self, name: str, new_password: str) -> None:
         """Zmienia haslo dla istniejacego credentiala.
 
-        Pozostale pola (``username``, ``metadata``) bez zmian.
+        Pozostałe pola (``username``, ``metadata``) bez zmian.
 
+        :param name: nazwa istniejącego wpisu
+        :param new_password: nowe hasło
         :raises CredentialNotFoundError: gdy brak wpisu
         """
         existing = self.get(name)
@@ -59,6 +73,8 @@ class CredentialStore(ABC):
 
         * Windows -> :class:`KeyringStore`
         * inne -> :class:`EncryptedFileStore`
+
+        :returns: instancja storu właściwego dla systemu operacyjnego
         """
         from zus_db_utils.credentials.encrypted_file import EncryptedFileStore
         from zus_db_utils.credentials.keyring_provider import KeyringStore

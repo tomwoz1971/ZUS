@@ -1,3 +1,5 @@
+"""Backend SQLite — plik lokalny lub baza w pamięci."""
+
 from __future__ import annotations
 
 from typing import ClassVar
@@ -21,6 +23,7 @@ class SQLiteBackend(Backend):
     supported_strategies: ClassVar[frozenset[str]] = frozenset({"incremental_quantity", "upsert"})
 
     def __init__(self, path: str | None = None) -> None:
+        """Inicjalizuje backend; parametry opisano w docstringu klasy."""
         if path is None:
             self._engine = create_engine(
                 "sqlite://",
@@ -32,4 +35,8 @@ class SQLiteBackend(Backend):
 
     @property
     def engine(self) -> Engine:
+        """Silnik SQLAlchemy połączony z bazą SQLite.
+
+        :returns: silnik utworzony w konstruktorze
+        """
         return self._engine

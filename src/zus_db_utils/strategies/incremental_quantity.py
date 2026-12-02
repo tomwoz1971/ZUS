@@ -1,3 +1,10 @@
+"""Strategia ``incremental_quantity`` — wersjonowanie ilości w czasie.
+
+Każda zmiana ilości dla klucza biznesowego zamyka bieżący rekord
+(``valid_to``) i otwiera nowy (``valid_from``), dzięki czemu tabela
+przechowuje pełną historię wartości.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -79,6 +86,7 @@ class IncrementalQuantity:
         tolerance: Decimal | float | None = None,
         close_missing: CloseMissing | Literal[False] = False,
     ) -> None:
+        """Inicjalizuje strategię; parametry opisano w docstringu klasy."""
         if not keys:
             raise ValueError("keys nie moze byc pusta lista")
         self.keys = list(keys)
@@ -244,6 +252,12 @@ class IncrementalQuantity:
         return result
 
     def _validate_dataframe(self, df: pd.DataFrame) -> None:
+        """Sprawdza kolumny wejścia i unikalność kluczy biznesowych.
+
+        :param df: znormalizowane dane wejściowe
+        :raises SchemaValidationError: gdy brakuje kolumny klucza lub pomiaru
+        :raises ValueError: gdy klucze biznesowe w wejściu się powtarzają
+        """
         required = set(self.keys) | {self.quantity_col}
         missing = required - set(df.columns)
         if missing:
@@ -257,6 +271,11 @@ class IncrementalQuantity:
             )
 
     def _validate_table(self, tbl: Table) -> None:
+        """Sprawdza, czy tabela docelowa ma wszystkie wymagane kolumny.
+
+        :param tbl: odbita tabela docelowa
+        :raises SchemaValidationError: gdy brakuje którejś z kolumn
+        """
         required = (
             set(self.keys)
             | {self.quantity_col, self.valid_from_col, self.valid_to_col, self.id_col}
@@ -269,6 +288,12 @@ class IncrementalQuantity:
             )
 
     def _values_equal(self, old: object, new: object) -> bool:
+        """Porównuje starą i nową ilość z uwzględnieniem tolerancji.
+
+        :param old: wartość zapisana w bazie
+        :param new: wartość z wejścia
+        :returns: ``True``, gdy wartości uznaje się za równe
+        """
         if self.tolerance is None:
             return old == new
         if old is None or new is None:
