@@ -16,7 +16,7 @@ from sqlalchemy import (
     text,
 )
 
-from zus_db_utils import AggWriter
+from zus_db_utils import AggReader, AggWriter
 from zus_db_utils.backends import SQLiteBackend
 from zus_db_utils.credentials import Credential, EncryptedFileStore
 from zus_db_utils.exceptions import UnsupportedStrategyError
@@ -43,6 +43,19 @@ def sqlite_db(tmp_path: Path) -> Iterator[str]:
     yield str(db_path)
 
 
+class TestFacadeResponsibilities:
+    def test_writer_exposes_only_write_operation(self) -> None:
+        read_methods = {"read_current", "read_snapshots", "read_increments", "read_sql"}
+
+        assert callable(getattr(AggWriter, "write", None))
+        assert read_methods.isdisjoint(dir(AggWriter))
+
+    def test_reader_exposes_read_operations(self) -> None:
+        read_methods = {"read_current", "read_snapshots", "read_increments", "read_sql"}
+
+        assert read_methods.issubset(dir(AggReader))
+
+
 class TestRegistryDispatch:
     def test_writes_via_string_dispatch(self, sqlite_db: str) -> None:
         with AggWriter(
@@ -64,7 +77,7 @@ class TestRegistryDispatch:
 
     def test_unknown_strategy_raises(self) -> None:
         with pytest.raises(UnsupportedStrategyError):
-            AggWriter(backend="sqlite", strategy="upsert", keys=["a"])
+            AggWriter(backend="sqlite", strategy="nieistniejaca_strategia", keys=["a"])
 
     def test_accepts_backend_instance(self, sqlite_db: str) -> None:
         backend = SQLiteBackend(path=sqlite_db)
